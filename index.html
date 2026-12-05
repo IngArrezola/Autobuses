@@ -256,14 +256,16 @@
 
     .bus-ruta-titulo {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
+      line-height: 1.25;
     }
 
     .bus-ruta-titulo::before {
       content: "";
       width: 7px;
       height: 7px;
+      margin-top: 4px;
       border-radius: 999px;
       background: var(--info);
       flex-shrink: 0;
@@ -404,7 +406,7 @@
     <div class="buses-grid">
       <div class="bus-col">
         <div class="bus-col-header">
-          <strong class="bus-ruta-titulo">Salida A Tecomán</strong>
+          <strong class="bus-ruta-titulo"><span>Salida De Tecomán<br />A Madrid</span></strong>
           <span class="bus-sig" id="sigTecoman"></span>
           <span class="bus-cuenta" id="cuentaTecoman"></span>
         </div>
@@ -413,7 +415,7 @@
 
       <div class="bus-col">
         <div class="bus-col-header">
-          <strong class="bus-ruta-titulo">Salida A Madrid</strong>
+          <strong class="bus-ruta-titulo"><span>Salida De Madrid<br />A Tecomán</span></strong>
           <span class="bus-sig" id="sigMadrid"></span>
           <span class="bus-cuenta" id="cuentaMadrid"></span>
         </div>
@@ -584,7 +586,6 @@
       }
     }
 
-    // Genera un fallback en canvas con fondo gris oscuro (#1e293b) por si el enlace externo tarda o falla
     function crearIconoFallbackPng(size) {
       const canvas = document.createElement('canvas');
       canvas.width = size;
