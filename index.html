@@ -36,6 +36,7 @@
 
     html, body {
       margin: 0;
+      overscroll-behavior-y: none;
       max-width: 100%;
       overflow-x: hidden;
     }
@@ -275,9 +276,111 @@
     .bus-cuenta.pronto {
       color: #fbbf24;
     }
+
+    .sync-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 16, 30, 0.52);
+      backdrop-filter: blur(2.5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+
+    .sync-overlay.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .sync-modal {
+      background: #1b2436;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      width: 248px;
+      max-width: 82vw;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      transform: scale(0.96);
+      transition: transform 0.18s ease, border-color 0.2s ease;
+    }
+
+    .sync-overlay.active .sync-modal {
+      transform: scale(1);
+    }
+
+    .sync-modal.done {
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+
+    .spinner-ring {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 3.5px solid #475569;
+      border-top-color: #38bdf8;
+      display: grid;
+      place-items: center;
+      animation: syncSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .spinner-check {
+      display: none;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #4ade80;
+      line-height: 1;
+    }
+
+    .sync-modal.done .spinner-ring {
+      animation: none;
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.16);
+    }
+
+    .sync-modal.done .spinner-check {
+      display: block;
+    }
+
+    .sync-texto {
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: #e2e8f0;
+      text-align: center;
+      letter-spacing: 0.1px;
+    }
+
+    .sync-modal.done .sync-texto {
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    @keyframes syncSpin {
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
+  <div id="syncOverlay" class="sync-overlay" role="dialog" aria-modal="true" aria-live="polite">
+    <div id="syncModal" class="sync-modal">
+      <div class="spinner-ring" aria-hidden="true">
+        <span class="spinner-check">✓</span>
+      </div>
+      <div id="syncTexto" class="sync-texto">Actualizando...</div>
+    </div>
+  </div>
   <header>
     <div class="brand">
       <div id="iconoEncabezado" class="brand-icon" aria-hidden="true"></div>
@@ -580,7 +683,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'autobuses-pwa-v10';
+          const CACHE_NAME = 'autobuses-pwa-v16';
           const BASE_URL = '${startUrl}';
           const PAGE_URL = '${pageUrl}';
           const ICON_URLS = ['${relativeIconUrl}', '${ICONO_GITHUB_URL}'];
@@ -732,6 +835,152 @@
     }
 
     precargarRecursosRapidos();
+
+    let ptrStartY = 0;
+    let ptrStartX = 0;
+    let ptrPulling = false;
+    let ptrRefreshing = false;
+    let syncHideTimer = null;
+
+    function iniciarAnimacionEstado(mensaje = 'Actualizando...') {
+      const overlay = document.getElementById('syncOverlay');
+      const modal = document.getElementById('syncModal');
+      const textoEl = document.getElementById('syncTexto');
+      if (!overlay || !modal || !textoEl) return;
+
+      if (syncHideTimer) {
+        clearTimeout(syncHideTimer);
+        syncHideTimer = null;
+      }
+
+      modal.classList.remove('done');
+      textoEl.textContent = mensaje;
+      overlay.classList.add('active');
+    }
+
+    function finalizarAnimacionEstado(mensajeFinal = 'Actualizacion Completa', duracionCierre = 1100) {
+      const overlay = document.getElementById('syncOverlay');
+      const modal = document.getElementById('syncModal');
+      const textoEl = document.getElementById('syncTexto');
+      if (!overlay || !modal || !textoEl) return;
+
+      modal.classList.add('done');
+      textoEl.textContent = capitalizarIniciales(mensajeFinal);
+
+      if (syncHideTimer) {
+        clearTimeout(syncHideTimer);
+      }
+
+      syncHideTimer = setTimeout(() => {
+        overlay.classList.remove('active');
+        modal.classList.remove('done');
+        ptrRefreshing = false;
+      }, duracionCierre);
+    }
+
+    function ejecutarActualizacionPull() {
+      if (ptrRefreshing) return;
+      ptrRefreshing = true;
+      iniciarAnimacionEstado('Actualizando...');
+
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'REFRESH_PWA' });
+        }
+      } catch (_) {}
+
+      const horariosRefrescados = cargarHorariosConRespaldo();
+      if (horariosRefrescados !== HORARIOS_AUTOBUSES) {
+        HORARIOS_AUTOBUSES.tecoman = horariosRefrescados.tecoman;
+        HORARIOS_AUTOBUSES.madrid = horariosRefrescados.madrid;
+      }
+      precargarRecursosRapidos();
+      refrescarMinuto(true);
+
+      setTimeout(() => {
+        finalizarAnimacionEstado('Actualizacion Completa', 1100);
+      }, 650);
+    }
+
+    function estaEnScrollInterno(target) {
+      let nodo = target;
+      while (nodo && nodo !== document.body && nodo !== document.documentElement) {
+        if (nodo.classList && nodo.classList.contains('bus-lista') && nodo.scrollTop > 0) {
+          return true;
+        }
+        nodo = nodo.parentElement;
+      }
+      return false;
+    }
+
+    let ptrMaxDeltaY = 0;
+
+    function getScrollTopTotal() {
+      return Math.max(
+        window.scrollY || 0,
+        window.pageYOffset || 0,
+        document.documentElement ? document.documentElement.scrollTop || 0 : 0,
+        document.body ? document.body.scrollTop || 0 : 0
+      );
+    }
+
+    function listaTieneScrollAbajo(target) {
+      let nodo = target;
+      while (nodo && nodo !== document.body && nodo !== document.documentElement) {
+        if (nodo.classList && nodo.classList.contains('bus-lista') && nodo.scrollTop > 2) {
+          return true;
+        }
+        nodo = nodo.parentElement;
+      }
+      return false;
+    }
+
+    document.addEventListener('touchstart', event => {
+      if (ptrRefreshing || !event.touches || event.touches.length !== 1) return;
+      if (listaTieneScrollAbajo(event.target)) {
+        ptrPulling = false;
+        return;
+      }
+      ptrStartY = event.touches[0].clientY;
+      ptrStartX = event.touches[0].clientX;
+      ptrMaxDeltaY = 0;
+      ptrPulling = true;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', event => {
+      if (!ptrPulling || ptrRefreshing || !event.touches || event.touches.length !== 1) return;
+      if (listaTieneScrollAbajo(event.target)) {
+        ptrPulling = false;
+        return;
+      }
+
+      const deltaY = event.touches[0].clientY - ptrStartY;
+      const deltaX = Math.abs(event.touches[0].clientX - ptrStartX);
+
+      if (deltaY > ptrMaxDeltaY) {
+        ptrMaxDeltaY = deltaY;
+      }
+
+      if (deltaY >= 55 && deltaY > deltaX * 1.1) {
+        ptrPulling = false;
+        ptrMaxDeltaY = 0;
+        ejecutarActualizacionPull();
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', event => {
+      if (ptrPulling && !ptrRefreshing) {
+        const endY = event.changedTouches && event.changedTouches[0] ? event.changedTouches[0].clientY : ptrStartY;
+        const endX = event.changedTouches && event.changedTouches[0] ? event.changedTouches[0].clientX : ptrStartX;
+        const finalDeltaY = Math.max(ptrMaxDeltaY, endY - ptrStartY);
+        const finalDeltaX = Math.abs(endX - ptrStartX);
+        if (finalDeltaY >= 50 && finalDeltaY > finalDeltaX * 1.05) {
+          ejecutarActualizacionPull();
+        }
+      }
+      ptrPulling = false;
+      ptrMaxDeltaY = 0;
+    }, { passive: true });
 
     setInterval(() => {
       refrescarMinuto(false);
