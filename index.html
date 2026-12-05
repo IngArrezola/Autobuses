@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Horarios de autobuses Tecomán y Madrid con consulta rápida." />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="description" content="Horarios De Autobuses Tecomán Y Madrid Con Consulta Rápida." />
 
   <!-- Soporte PWA iPhone / iOS y Android -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Autobuses" />
-  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" />
-  <link id="favicon-pwa" rel="icon" type="image/png" sizes="192x192" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/IngArrezola/Autobuses/main/img/IconoAutobus.jpg" />
+  <link id="favicon-pwa" rel="icon" type="image/jpeg" sizes="192x192" href="https://raw.githubusercontent.com/IngArrezola/Autobuses/main/img/IconoAutobus.jpg" />
 
   <title>Horarios Autobuses</title>
   <style>
@@ -255,7 +255,7 @@
 
   <main>
     <div class="panel-superior">
-      <strong style="font-size: 0.88rem;">Salidas del día</strong>
+      <strong style="font-size: 0.88rem;">Salidas Del Día</strong>
       <div class="filtros">
         <button id="filtroBusTodos" class="btn secondary activo" type="button" onclick="setFiltroBuses('todos')">Todos</button>
         <button id="filtroBusProximos" class="btn secondary" type="button" onclick="setFiltroBuses('proximos')">Próximos</button>
@@ -313,8 +313,16 @@
       </svg>
     `.trim();
 
+    const ICONO_GITHUB_URL = 'https://raw.githubusercontent.com/IngArrezola/Autobuses/main/img/IconoAutobus.jpg';
+
     let filtroBuses = 'todos';
     let ultimoMinuto = null;
+
+    function capitalizarIniciales(texto) {
+      return String(texto || '').replace(/(^|\s+)([a-záéíóúñü])/gi, (match, espacio, letra) => {
+        return espacio + letra.toUpperCase();
+      });
+    }
 
     function setFiltroBuses(modo) {
       filtroBuses = modo === 'proximos' ? 'proximos' : 'todos';
@@ -380,15 +388,15 @@
       if (pendientesHoy.length > 0) {
         const primero = pendientesHoy[0];
         const diffPrimero = primero.mins - minsAhora;
-        textoSiguiente = `Siguiente: ${primero.hora}`;
-        textoCuenta = diffPrimero === 0 ? 'Sale ahora' : `En ${diffPrimero} min`;
+        textoSiguiente = capitalizarIniciales(`Siguiente: ${primero.hora}`);
+        textoCuenta = capitalizarIniciales(diffPrimero === 0 ? 'Sale Ahora' : `En ${diffPrimero} Min`);
       } else {
-        textoSiguiente = `Mañana: ${horas[0]}`;
-        textoCuenta = 'Sin salidas hoy';
+        textoSiguiente = capitalizarIniciales(`Mañana: ${horas[0]}`);
+        textoCuenta = capitalizarIniciales('Sin Salidas Hoy');
       }
 
       if (listaMostrar.length === 0) {
-        ul.innerHTML = `<li class="hora-pasada"><span>No quedan salidas hoy</span></li>`;
+        ul.innerHTML = `<li class="hora-pasada"><span>${capitalizarIniciales('No Quedan Salidas Hoy')}</span></li>`;
       } else {
         const proximoMins = pendientesHoy.length > 0 ? pendientesHoy[0].mins : null;
 
@@ -434,64 +442,36 @@
       }
     }
 
-    function crearIconoAutobusPng(size) {
+    // Genera un fallback en canvas con fondo gris oscuro (#1e293b) por si el enlace externo tarda o falla
+    function crearIconoFallbackPng(size) {
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       const s = size / 512;
 
-      function roundRectPath(x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-      }
-
-      // Fondo sólido para maskable / Android / iOS
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#1e293b';
       ctx.fillRect(0, 0, size, size);
 
-      // Tarjeta interior igual al brand-icon
-      roundRectPath(76 * s, 76 * s, 360 * s, 360 * s, 76 * s);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-      ctx.fill();
-      ctx.lineWidth = 10 * s;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.stroke();
-
-      // Icono del autobús
       ctx.strokeStyle = '#38bdf8';
       ctx.fillStyle = '#38bdf8';
-      ctx.lineWidth = 26 * s;
+      ctx.lineWidth = 28 * s;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      roundRectPath(148 * s, 128 * s, 216 * s, 198 * s, 40 * s);
+      ctx.beginPath();
+      ctx.roundRect(136 * s, 118 * s, 240 * s, 218 * s, 44 * s);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(148 * s, 248 * s);
-      ctx.lineTo(364 * s, 248 * s);
+      ctx.moveTo(136 * s, 248 * s);
+      ctx.lineTo(376 * s, 248 * s);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(202 * s, 295 * s, 16 * s, 0, Math.PI * 2);
+      ctx.arc(196 * s, 298 * s, 17 * s, 0, Math.PI * 2);
+      ctx.arc(316 * s, 298 * s, 17 * s, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(310 * s, 295 * s, 16 * s, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(188 * s, 326 * s);
-      ctx.lineTo(188 * s, 360 * s);
-      ctx.moveTo(324 * s, 326 * s);
-      ctx.lineTo(324 * s, 360 * s);
-      ctx.stroke();
 
       return canvas.toDataURL('image/png');
     }
@@ -500,46 +480,54 @@
       const iconoEncabezado = document.getElementById('iconoEncabezado');
       if (iconoEncabezado) iconoEncabezado.innerHTML = SVG_AUTOBUS_UI;
 
-      const png180 = crearIconoAutobusPng(180);
-      const png192 = crearIconoAutobusPng(192);
-      const png512 = crearIconoAutobusPng(512);
+      const relativeIconUrl = new URL('./img/IconoAutobus.jpg', location.href).href;
+      const fallback192 = crearIconoFallbackPng(192);
+      const fallback512 = crearIconoFallbackPng(512);
 
       const appleIcon = document.getElementById('apple-touch-icon');
-      if (appleIcon) appleIcon.href = png180;
+      if (appleIcon) appleIcon.href = relativeIconUrl || ICONO_GITHUB_URL;
 
       const favicon = document.getElementById('favicon-pwa');
-      if (favicon) favicon.href = png192;
+      if (favicon) favicon.href = relativeIconUrl || ICONO_GITHUB_URL;
 
       const startUrl = new URL('./', location.href).href;
       const manifest = {
         id: startUrl,
         name: 'Horarios Autobuses',
         short_name: 'Autobuses',
-        description: 'Horarios de autobuses Tecomán y Madrid',
+        description: 'Horarios De Autobuses Tecomán Y Madrid',
         start_url: startUrl,
         scope: startUrl,
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait',
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
+        background_color: '#1e293b',
+        theme_color: '#1e293b',
+        prefer_related_applications: false,
         icons: [
           {
-            src: png192,
+            src: ICONO_GITHUB_URL,
+            sizes: '192x192',
+            type: 'image/jpeg',
+            purpose: 'any'
+          },
+          {
+            src: ICONO_GITHUB_URL,
+            sizes: '512x512',
+            type: 'image/jpeg',
+            purpose: 'any'
+          },
+          {
+            src: fallback192,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: png512,
+            src: fallback512,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
-          },
-          {
-            src: png512,
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable'
           }
         ]
       };
@@ -552,14 +540,15 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'autobuses-pwa-v2';
+          const CACHE_NAME = 'autobuses-pwa-v7';
           const BASE_URL = '${startUrl}';
+          const ICON_URLS = ['${relativeIconUrl}', '${ICONO_GITHUB_URL}'];
 
           self.addEventListener('install', event => {
             self.skipWaiting();
             event.waitUntil(
               caches.open(CACHE_NAME).then(cache =>
-                Promise.allSettled([cache.add(BASE_URL), cache.add('./'), cache.add('./index.html')])
+                Promise.allSettled([cache.add(BASE_URL), cache.add('./'), cache.add('./index.html'), ...ICON_URLS.map(u => cache.add(u))])
               )
             );
           });
