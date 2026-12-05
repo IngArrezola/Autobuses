@@ -121,6 +121,18 @@
       border-color: var(--info);
     }
 
+    .btn.instalar {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--info);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+
+    .btn.instalar:hover {
+      background: var(--info);
+      color: #0f172a;
+    }
+
     main {
       padding: 12px 14px;
       max-width: 540px;
@@ -274,6 +286,7 @@
         <div class="sub" id="horaActualBuses">Hora Actual: --:--</div>
       </div>
     </div>
+    <button id="btnInstalarPwa" class="btn instalar" type="button" onclick="instalarPwaApp()" style="display: none;">Instalar</button>
   </header>
 
   <main>
@@ -567,7 +580,7 @@
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         const swCode = `
-          const CACHE_NAME = 'autobuses-pwa-v9';
+          const CACHE_NAME = 'autobuses-pwa-v10';
           const BASE_URL = '${startUrl}';
           const PAGE_URL = '${pageUrl}';
           const ICON_URLS = ['${relativeIconUrl}', '${ICONO_GITHUB_URL}'];
@@ -648,14 +661,69 @@
       });
     }
 
+    function esAppInstalada() {
+      const enStandaloneDisplay = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      const enMinimalUi = window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches;
+      const enIosStandalone = window.navigator.standalone === true;
+      const desdeReferrerAndroid = document.referrer && document.referrer.startsWith('android-app://');
+      return Boolean(enStandaloneDisplay || enMinimalUi || enIosStandalone || desdeReferrerAndroid);
+    }
+
+    function actualizarVisibilidadBotonInstalar() {
+      const btn = document.getElementById('btnInstalarPwa');
+      if (!btn) return;
+      btn.textContent = capitalizarIniciales('Instalar');
+
+      if (esAppInstalada()) {
+        btn.style.display = 'none';
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        btn.style.display = 'inline-flex';
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
+    async function instalarPwaApp() {
+      const btn = document.getElementById('btnInstalarPwa');
+      if (esAppInstalada()) {
+        if (btn) btn.style.display = 'none';
+        return;
+      }
+      if (!deferredInstallPrompt) return;
+
+      try {
+        deferredInstallPrompt.prompt();
+        const resultado = await deferredInstallPrompt.userChoice;
+        if (resultado && resultado.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          if (btn) btn.style.display = 'none';
+        }
+      } catch (_) {}
+    }
+
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       deferredInstallPrompt = event;
+      actualizarVisibilidadBotonInstalar();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
+      const btn = document.getElementById('btnInstalarPwa');
+      if (btn) btn.style.display = 'none';
     });
+
+    if (window.matchMedia) {
+      const mqStandalone = window.matchMedia('(display-mode: standalone)');
+      if (mqStandalone.addEventListener) {
+        mqStandalone.addEventListener('change', actualizarVisibilidadBotonInstalar);
+      }
+    }
+
+    actualizarVisibilidadBotonInstalar();
 
     const horariosActivos = cargarHorariosConRespaldo();
     if (horariosActivos !== HORARIOS_AUTOBUSES) {
