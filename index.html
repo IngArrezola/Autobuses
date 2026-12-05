@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Horarios de autobuses Tecomán y Madrid con consulta rápida." />
+
+  <!-- Soporte PWA iPhone / iOS y Android -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Autobuses" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" />
+  <link id="favicon-pwa" rel="icon" type="image/png" sizes="192x192" />
+
+  <title>Horarios Autobuses</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --info: #38bdf8;
+      --border: #334155;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      min-width: 0;
+    }
+
+    html, body {
+      margin: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 24px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--info);
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
+    .sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 600;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn.activo {
+      background: var(--info);
+      color: #0f172a;
+      border-color: var(--info);
+    }
+
+    main {
+      padding: 12px 14px;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .panel-superior {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filtros {
+      display: flex;
+      gap: 6px;
+    }
+
+    .buses-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .bus-col {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .bus-col-header {
+      padding: 10px;
+      background: var(--card-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .bus-col-header strong {
+      font-size: 0.86rem;
+      letter-spacing: 0.4px;
+    }
+
+    .bus-sig {
+      font-size: 0.74rem;
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    .bus-cuenta {
+      font-size: 0.7rem;
+      color: var(--info);
+      font-weight: 600;
+    }
+
+    .bus-lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 70vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 transparent;
+    }
+
+    .bus-lista::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .bus-lista::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
+    }
+
+    .bus-lista li {
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bus-lista li:last-child {
+      border-bottom: none;
+    }
+
+    .bus-lista li.hora-pasada {
+      color: var(--muted);
+      opacity: 0.55;
+    }
+
+    .bus-lista li.hora-proxima {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .bus-tag {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div id="iconoEncabezado" class="brand-icon" aria-hidden="true"></div>
+      <div>
+        <h1>Horarios Autobuses</h1>
+        <div class="sub" id="horaActualBuses">Hora Actual: --:--</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="panel-superior">
+      <strong style="font-size: 0.88rem;">Salidas del día</strong>
+      <div class="filtros">
+        <button id="filtroBusTodos" class="btn secondary activo" type="button" onclick="setFiltroBuses('todos')">Todos</button>
+        <button id="filtroBusProximos" class="btn secondary" type="button" onclick="setFiltroBuses('proximos')">Próximos</button>
+      </div>
+    </div>
+
+    <div class="buses-grid">
+      <div class="bus-col">
+        <div class="bus-col-header">
+          <strong>TECOMÁN</strong>
+          <span class="bus-sig" id="sigTecoman"></span>
+          <span class="bus-cuenta" id="cuentaTecoman"></span>
+        </div>
+        <ul class="bus-lista" id="listaTecoman"></ul>
+      </div>
+
+      <div class="bus-col">
+        <div class="bus-col-header">
+          <strong>MADRID</strong>
+          <span class="bus-sig" id="sigMadrid"></span>
+          <span class="bus-cuenta" id="cuentaMadrid"></span>
+        </div>
+        <ul class="bus-lista" id="listaMadrid"></ul>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const HORARIOS_AUTOBUSES = {
+      tecoman: [
+        '6:00 a. m.', '6:30 a. m.', '7:00 a. m.', '7:40 a. m.',
+        '8:20 a. m.', '9:00 a. m.', '9:40 a. m.', '10:20 a. m.',
+        '11:00 a. m.', '11:40 a. m.', '12:20 p. m.', '1:00 p. m.',
+        '1:40 p. m.', '2:20 p. m.', '3:00 p. m.', '3:40 p. m.',
+        '4:20 p. m.', '5:00 p. m.', '5:40 p. m.', '6:20 p. m.',
+        '7:00 p. m.', '7:40 p. m.', '8:20 p. m.', '9:20 p. m.'
+      ],
+      madrid: [
+        '5:50 a. m.', '6:10 a. m.', '6:40 a. m.', '7:20 a. m.',
+        '8:00 a. m.', '8:40 a. m.', '9:20 a. m.', '10:00 a. m.',
+        '10:40 a. m.', '11:20 a. m.', '12:00 p. m.', '12:40 p. m.',
+        '1:20 p. m.', '2:00 p. m.', '2:40 p. m.', '3:20 p. m.',
+        '4:00 p. m.', '4:40 p. m.', '5:20 p. m.', '6:00 p. m.',
+        '6:40 p. m.', '7:20 p. m.', '8:30 p. m.', '9:20 p. m.'
+      ]
+    };
+
+    const SVG_AUTOBUS_UI = `
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="3" width="16" height="15" rx="3"></rect>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <circle cx="8" cy="15.5" r="1.2" fill="currentColor"></circle>
+        <circle cx="16" cy="15.5" r="1.2" fill="currentColor"></circle>
+        <path d="M7 18v2.5M17 18v2.5"></path>
+      </svg>
+    `.trim();
+
+    let filtroBuses = 'todos';
+    let ultimoMinuto = null;
+
+    function setFiltroBuses(modo) {
+      filtroBuses = modo === 'proximos' ? 'proximos' : 'todos';
+      document.getElementById('filtroBusTodos').classList.toggle('activo', filtroBuses === 'todos');
+      document.getElementById('filtroBusProximos').classList.toggle('activo', filtroBuses === 'proximos');
+      renderHorariosAutobuses(true);
+    }
+
+    function horaAMinutos(horaStr) {
+      const texto = String(horaStr || '').toLowerCase().trim();
+      const matchHora = texto.match(/(\d{1,2}):(\d{2})/);
+      if (!matchHora) return 0;
+
+      let horas = parseInt(matchHora[1], 10);
+      const minutos = parseInt(matchHora[2], 10) || 0;
+      const esPm = texto.includes('p. m.') || texto.includes('p.m.') || texto.includes('pm');
+      const esAm = texto.includes('a. m.') || texto.includes('a.m.') || texto.includes('am');
+
+      if (esPm && horas !== 12) horas += 12;
+      if (esAm && horas === 12) horas = 0;
+
+      return horas * 60 + minutos;
+    }
+
+    function enfocarProximoBus(ul, hacerScroll = true) {
+      if (!hacerScroll || !ul) return;
+      const target = ul.querySelector('li.hora-proxima') || ul.querySelector('li:not(.hora-pasada)') || ul.querySelector('li');
+      if (!target) return;
+
+      const centrarEnLista = () => {
+        const ulRect = ul.getBoundingClientRect();
+        const liRect = target.getBoundingClientRect();
+        const objetivo = ul.scrollTop + (liRect.top - ulRect.top) - Math.max(0, (ul.clientHeight - target.offsetHeight) * 0.2);
+        ul.scrollTop = Math.max(0, objetivo);
+      };
+
+      centrarEnLista();
+      requestAnimationFrame(() => {
+        centrarEnLista();
+        setTimeout(centrarEnLista, 60);
+      });
+    }
+
+    function renderColumnaBus(horas, ulId, sigId, cuentaId, hacerScroll = false) {
+      const ul = document.getElementById(ulId);
+      const sigEl = document.getElementById(sigId);
+      const cuentaEl = document.getElementById(cuentaId);
+      if (!ul) return;
+
+      const ahora = new Date();
+      const minsAhora = ahora.getHours() * 60 + ahora.getMinutes();
+      const pendientesHoy = horas
+        .map(h => ({ hora: h, mins: horaAMinutos(h) }))
+        .filter(item => item.mins >= minsAhora);
+
+      const listaMostrar = filtroBuses === 'proximos'
+        ? pendientesHoy
+        : horas.map(h => ({ hora: h, mins: horaAMinutos(h) }));
+
+      let textoSiguiente = '';
+      let textoCuenta = '';
+
+      if (pendientesHoy.length > 0) {
+        const primero = pendientesHoy[0];
+        const diffPrimero = primero.mins - minsAhora;
+        textoSiguiente = `Siguiente: ${primero.hora}`;
+        textoCuenta = diffPrimero === 0 ? 'Sale ahora' : `En ${diffPrimero} min`;
+      } else {
+        textoSiguiente = `Mañana: ${horas[0]}`;
+        textoCuenta = 'Sin salidas hoy';
+      }
+
+      if (listaMostrar.length === 0) {
+        ul.innerHTML = `<li class="hora-pasada"><span>No quedan salidas hoy</span></li>`;
+      } else {
+        const proximoMins = pendientesHoy.length > 0 ? pendientesHoy[0].mins : null;
+
+        ul.innerHTML = listaMostrar.map(item => {
+          const esPasada = item.mins < minsAhora;
+          const esProximo = proximoMins !== null && item.mins === proximoMins;
+          let clase = '';
+          let badge = '';
+
+          if (esPasada) {
+            clase = 'hora-pasada';
+          } else if (esProximo) {
+            clase = 'hora-proxima';
+            badge = `<span class="bus-tag">Próx.</span>`;
+          }
+
+          return `<li class="${clase}"><span>${item.hora}</span>${badge}</li>`;
+        }).join('');
+      }
+
+      if (sigEl) sigEl.textContent = textoSiguiente;
+      if (cuentaEl) cuentaEl.textContent = textoCuenta;
+      enfocarProximoBus(ul, hacerScroll);
+    }
+
+    function renderHorariosAutobuses(hacerScroll = true) {
+      renderColumnaBus(HORARIOS_AUTOBUSES.tecoman, 'listaTecoman', 'sigTecoman', 'cuentaTecoman', hacerScroll);
+      renderColumnaBus(HORARIOS_AUTOBUSES.madrid, 'listaMadrid', 'sigMadrid', 'cuentaMadrid', hacerScroll);
+
+      const horaEl = document.getElementById('horaActualBuses');
+      if (horaEl) {
+        const ahora = new Date();
+        horaEl.textContent = `Hora Actual: ${ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+    }
+
+    function refrescarMinuto(forzarScroll = false) {
+      const ahora = new Date();
+      const clave = `${ahora.getFullYear()}-${ahora.getMonth()}-${ahora.getDate()}-${ahora.getHours()}-${ahora.getMinutes()}`;
+      if (forzarScroll || clave !== ultimoMinuto) {
+        ultimoMinuto = clave;
+        renderHorariosAutobuses(true);
+      }
+    }
+
+    function crearIconoAutobusPng(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 512;
+
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      // Fondo sólido para maskable / Android / iOS
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+
+      // Tarjeta interior igual al brand-icon
+      roundRectPath(76 * s, 76 * s, 360 * s, 360 * s, 76 * s);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 10 * s;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.stroke();
+
+      // Icono del autobús
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = '#38bdf8';
+      ctx.lineWidth = 26 * s;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      roundRectPath(148 * s, 128 * s, 216 * s, 198 * s, 40 * s);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(148 * s, 248 * s);
+      ctx.lineTo(364 * s, 248 * s);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(202 * s, 295 * s, 16 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(310 * s, 295 * s, 16 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(188 * s, 326 * s);
+      ctx.lineTo(188 * s, 360 * s);
+      ctx.moveTo(324 * s, 326 * s);
+      ctx.lineTo(324 * s, 360 * s);
+      ctx.stroke();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    (function initPwa() {
+      const iconoEncabezado = document.getElementById('iconoEncabezado');
+      if (iconoEncabezado) iconoEncabezado.innerHTML = SVG_AUTOBUS_UI;
+
+      const png180 = crearIconoAutobusPng(180);
+      const png192 = crearIconoAutobusPng(192);
+      const png512 = crearIconoAutobusPng(512);
+
+      const appleIcon = document.getElementById('apple-touch-icon');
+      if (appleIcon) appleIcon.href = png180;
+
+      const favicon = document.getElementById('favicon-pwa');
+      if (favicon) favicon.href = png192;
+
+      const startUrl = new URL('./', location.href).href;
+      const manifest = {
+        id: startUrl,
+        name: 'Horarios Autobuses',
+        short_name: 'Autobuses',
+        description: 'Horarios de autobuses Tecomán y Madrid',
+        start_url: startUrl,
+        scope: startUrl,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: [
+          {
+            src: png192,
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: png512,
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: png512,
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          }
+        ]
+      };
+
+      const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = manifestDataUrl;
+      document.head.appendChild(link);
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'autobuses-pwa-v2';
+          const BASE_URL = '${startUrl}';
+
+          self.addEventListener('install', event => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache =>
+                Promise.allSettled([cache.add(BASE_URL), cache.add('./'), cache.add('./index.html')])
+              )
+            );
+          });
+
+          self.addEventListener('activate', event => {
+            event.waitUntil(
+              caches.keys().then(keys =>
+                Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+
+          self.addEventListener('fetch', event => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request)
+                .then(res => {
+                  if (res && res.status === 200) {
+                    const copia = res.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(event.request, copia));
+                  }
+                  return res;
+                })
+                .catch(() =>
+                  caches.match(event.request).then(cached => cached || caches.match(BASE_URL) || caches.match('./'))
+                )
+            );
+          });
+        `;
+
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      }
+    })();
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        refrescarMinuto(true);
+      }
+    });
+
+    setInterval(() => {
+      refrescarMinuto(false);
+    }, 1000);
+
+    refrescarMinuto(true);
+  </script>
+</body>
+</html>
